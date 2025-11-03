@@ -94,23 +94,31 @@ jobs:
           cd base
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git checkout -b ${{ env.BRANCH_NAME }}
-          git add base/deployment.yaml
-          git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
-          cat base/deployment.yaml
-          git push --set-upstream origin ${{ env.BRANCH_NAME }}
+          if [[ -n $(git status --porcelain) ]]; then
+            git add base/deployment.yaml
+            git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
+            git push origin main  # Directly push to the main branch
+          else
+            echo "No changes detected in deployment.yaml. Skipping commit."
+            exit 0 
+          fi
+         # git checkout -b ${{ env.BRANCH_NAME }}
+          # git add base/deployment.yaml
+          # git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
+          # cat base/deployment.yaml
+          # git push --set-upstream origin ${{ env.BRANCH_NAME }}
 
-      # --- Create Pull Request ---
-      - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v5
-        with:
-          token: ${{ secrets.GITOPS_WRITE_PAT }}
-          path: base  # Path where the GitOps repo is checked out
-          commit-message: "Update image tag to ${{ env.IMAGE_TAG }}"
-          title: "Update image to ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
-          body: "Automated image update for ${{ env.IMAGE_NAME }} to tag ${{ env.IMAGE_TAG }}"
-          branch: ${{ env.BRANCH_NAME }}
-          base: main  # Add this line to specify the target branch
-          delete-branch: true
+      # # --- Create Pull Request ---
+      # - name: Create Pull Request
+      #   uses: peter-evans/create-pull-request@v5
+      #   with:
+      #     token: ${{ secrets.GITOPS_WRITE_PAT }}
+      #     path: base  # Path where the GitOps repo is checked out
+      #     commit-message: "Update image tag to ${{ env.IMAGE_TAG }}"
+      #     title: "Update image to ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
+      #     body: "Automated image update for ${{ env.IMAGE_NAME }} to tag ${{ env.IMAGE_TAG }}"
+      #     branch: ${{ env.BRANCH_NAME }}
+      #     base: main  # Add this line to specify the target branch
+      #     delete-branch: true
 
      
