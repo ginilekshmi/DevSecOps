@@ -96,6 +96,8 @@ jobs:
         uses: peter-evans/create-pull-request@v5
         with:
           token: ${{ secrets.GITOPS_WRITE_PAT }}
+          repository: gini-bidone/DevSecOps-gio-K8s  # Specify the GitOps repo
+          path: base  # Path where the GitOps repo is checked out
           commit-message: "Update image tag to $IMAGE_TAG"
           title: "Update image to $IMAGE_NAME:$IMAGE_TAG"
           body: "Automated image update for $IMAGE_NAME to $IMAGE_TAG"
