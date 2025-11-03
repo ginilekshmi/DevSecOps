@@ -84,7 +84,7 @@ jobs:
           cd base
           echo "Original deployment.yaml content:"
           cat base/deployment.yaml
-          sed -i "s|image:.*|image: gioakscontainerregistry.huhbhnhsaacsf3gq.azurecr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}|" base/deployment.yaml
+          sed -i "s|image:.*|image: gioakscontainerregistry-huhbhnhsaacsf3gq.azurecr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}|" base/deployment.yaml
           echo "Modified deployment.yaml content:"
           cat base/deployment.yaml
 
