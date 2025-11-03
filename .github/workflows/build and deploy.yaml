@@ -82,11 +82,9 @@ jobs:
       - name: Update deployment image tag
         run: |
           cd base
-          IMAGE_NAME=myapp
-          IMAGE_TAG=${{ github.sha }}
           echo "Original deployment.yaml content:"
           cat base/deployment.yaml
-          sed -i "s|image:.*|image: gioakscontainerregistry.huhbhnhsaacsf3gq.azurecr.io/$IMAGE_NAME:$IMAGE_TAG|" base/deployment.yaml
+          sed -i "s|image:.*|image: gioakscontainerregistry.huhbhnhsaacsf3gq.azurecr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}|" base/deployment.yaml
           echo "Modified deployment.yaml content:"
           cat base/deployment.yaml
 
@@ -98,7 +96,7 @@ jobs:
           git config user.email "github-actions@github.com"
           git checkout -b ${{ env.BRANCH_NAME }}
           git add base/deployment.yaml
-          git commit -m "Update image tag to $IMAGE_TAG"
+          git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
           cat base/deployment.yaml
           git push --set-upstream origin ${{ env.BRANCH_NAME }}
 
@@ -113,8 +111,6 @@ jobs:
           body: "Automated image update for ${{ env.IMAGE_NAME }} to tag ${{ env.IMAGE_TAG }}"
           branch: ${{ env.BRANCH_NAME }}
           base: main  # Add this line to specify the target branch
-          create-branch: false # Branch is already created in previous step
-          auto-merge: true
-          auto-merge-method: squash
+          delete-branch: true
 
      
