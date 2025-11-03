@@ -87,7 +87,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git checkout -b update-image-${{ github.sha }}
-          git add k8s/base/deployment.yaml
+          git add base/deployment.yaml
           git commit -m "Update image tag to $IMAGE_TAG"
           git push --set-upstream origin update-image-${{ github.sha }}
 
