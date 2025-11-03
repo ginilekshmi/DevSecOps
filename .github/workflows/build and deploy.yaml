@@ -66,7 +66,7 @@ jobs:
         run: |
           IMAGE_NAME=myapp
           IMAGE_TAG=${{ github.sha }}
-          az acr build --registry gioakscontainerregistry -f Apps/Dockerfile . --image myapp:${IMAGE_TAG} --platform linux/amd64,linux/arm64
+          az acr build --registry gioakscontainerregistry -f Apps/Dockerfile . --image myapp:${IMAGE_TAG} --platform linux/arm64
         # --- podman build -t $IMAGE_NAME:$IMAGE_TAG ./Apps ----
         # --- podman push $IMAGE_NAME:$IMAGE_TAG ---
       # --- Update deployment YAML --
