@@ -8,14 +8,18 @@ on:
 permissions:
   id-token: write  # Required for OIDC login
   contents: write  # To push updated YAML
-  actions: read  # To read workflow
+  actions: write  # To manage workflow
   pull-requests: write  # To create pull requests
+  checks: write
+  statuses: write
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     env: 
       IMAGE_NAME: myapp
+      IMAGE_TAG: ${{ github.sha }}
+      BRANCH_NAME: update-image-${{ github.sha }}
 
     steps:
       - name: Checkout code
@@ -92,23 +96,25 @@ jobs:
           cd base
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git checkout -b update-image-${{ github.sha }}
+          git checkout -b ${{ env.BRANCH_NAME }}
           git add base/deployment.yaml
           git commit -m "Update image tag to $IMAGE_TAG"
           cat base/deployment.yaml
-          git push --set-upstream origin update-image-${{ github.sha }}
+          git push --set-upstream origin ${{ env.BRANCH_NAME }}
 
       # --- Create Pull Request ---
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v5
         with:
           token: ${{ secrets.GITOPS_WRITE_PAT }}
-          repository: gini-bidone/DevSecOps-gio-K8s  # Specify the GitOps repo
           path: base  # Path where the GitOps repo is checked out
-          commit-message: "Update image tag to $IMAGE_TAG"
-          title: "Update image to $IMAGE_NAME:$IMAGE_TAG"
-          body: "Automated image update for $IMAGE_NAME to $IMAGE_TAG"
-          branch: update-image-${{ github.sha }}
+          commit-message: "Update image tag to ${{ env.IMAGE_TAG }}"
+          title: "Update image to ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
+          body: "Automated image update for ${{ env.IMAGE_NAME }} to tag ${{ env.IMAGE_TAG }}"
+          branch: ${{ env.BRANCH_NAME }}
           base: main  # Add this line to specify the target branch
+          create-branch: false # Branch is already created in previous step
+          auto-merge: true
+          auto-merge-method: squash
 
      
