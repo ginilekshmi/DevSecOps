@@ -1,0 +1,127 @@
+name: Build and Deploy to AKS via ArgoCD
+
+on:
+  push:
+    branches:
+      - main  # or your branch
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  id-token: write  # Required for OIDC login
+  contents: write  # To push updated YAML
+  actions: write  # To manage workflow
+  pull-requests: write  # To create pull requests
+  checks: write
+  statuses: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env: 
+      IMAGE_NAME: myapp
+      IMAGE_TAG: ${{ github.sha }}
+      BRANCH_NAME: update-image-${{ github.sha }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # --- OIDC Login to Azure ---
+      - name: Azure Login using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: true # Optional: if the service principal has no subscriptions
+         
+
+      - name: Verify Azure Context
+        run: |
+          echo "Logged into Azure successfully!"
+          az account show --output table
+
+      - name: Set subscription explicitly
+        run: |
+          az account set --subscription ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          az account show --output table
+
+      # --- Login to ACR ----
+      #- name: Login to Azure Container Registry
+        #run: |
+          #az acr login --name gioakscontainerregistry 
+
+      # --- Build and Push Image ---
+      - name: Debug Azure info
+        run: |
+          echo ""
+          echo "Logged-in Azure account:"
+          az acr show --name gioakscontainerregistry --resource-group gio-aks-rs-grp --output table
+          az account show --output table || echo "⚠️ az account show failed"
+          echo ""
+          echo "Listing ACR registry in current subscription..."
+          az acr show --name gioakscontainerregistry --output table || echo "⚠️ Failed to find ACR"
+          echo "======================================="
+
+      - name: Build and Push Image
+        run: |
+          IMAGE_NAME=myapp
+          IMAGE_TAG=${{ github.sha }}
+          az acr build --registry gioakscontainerregistry -f Apps/Dockerfile . --image myapp:${IMAGE_TAG} --platform linux/arm64
+        # --- podman build -t $IMAGE_NAME:$IMAGE_TAG ./Apps ----
+        # --- podman push $IMAGE_NAME:$IMAGE_TAG ---
+      # --- Update deployment YAML --
+       # --- Checkout GitOps repo ---
+      - name: Checkout GitOps repo
+        uses: actions/checkout@v4
+        with:
+          repository: gini-bidone/DevSecOps-gio-K8s  # Replace with your GitOps repo
+          token: ${{ secrets.GITOPS_WRITE_PAT }}  # PAT with write access
+          path: base
+
+      # --- Update deployment image tag ---
+      - name: Update deployment image tag
+        run: |
+          cd base
+          echo "Original deployment.yaml content:"
+          cat base/deployment.yaml
+          sed -i "s|image:.*|image: gioakscontainerregistry-huhbhnhsaacsf3gq.azurecr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}|" base/deployment.yaml
+          echo "Modified deployment.yaml content:"
+          cat base/deployment.yaml
+
+      # --- Commit and push changes back to GitOps repo ---
+      - name: Commit and Push updated image tag
+        run: |
+          cd base
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          if [[ -n $(git status --porcelain) ]]; then
+            git add base/deployment.yaml
+            git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
+            git push origin main  # Directly push to the main branch
+          else
+            echo "No changes detected in deployment.yaml. Skipping commit."
+            exit 0 
+          fi
+         # git checkout -b ${{ env.BRANCH_NAME }}
+          # git add base/deployment.yaml
+          # git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
+          # cat base/deployment.yaml
+          # git push --set-upstream origin ${{ env.BRANCH_NAME }}
+
+      # # --- Create Pull Request ---
+      # - name: Create Pull Request
+      #   uses: peter-evans/create-pull-request@v5
+      #   with:
+      #     token: ${{ secrets.GITOPS_WRITE_PAT }}
+      #     path: base  # Path where the GitOps repo is checked out
+      #     commit-message: "Update image tag to ${{ env.IMAGE_TAG }}"
+      #     title: "Update image to ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
+      #     body: "Automated image update for ${{ env.IMAGE_NAME }} to tag ${{ env.IMAGE_TAG }}"
+      #     branch: ${{ env.BRANCH_NAME }}
+      #     base: main  # Add this line to specify the target branch
+      #     delete-branch: true
+
+     
