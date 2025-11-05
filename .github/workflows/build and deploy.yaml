@@ -101,33 +101,49 @@ jobs:
           branch: ${{ env.BRANCH_NAME }}
           base: main
           delete-branch: true
-      # --- Enable auto-merge for the created PR ---
-      - name: Enable auto-merge
-        uses: actions/github-script@v7
+
+      # debug outputs
+      - name: Debug PR outputs
+        run: |
+         echo "PR Number: ${{ steps.create-pr.outputs.pull-request-number }}"
+         echo "PR URL: ${{ steps.create-pr.outputs.pull-request-url }}"
+         echo "PR Operation: ${{ steps.create-pr.outputs.pull-request-operation }}"
+
+    # --- Enable Auto-Merge for the created PR ---
+      - name: Auto Merge Pull Request
+        uses: peter-evans/enable-pull-request-automerge@v3
         with:
-         github-token: ${{ secrets.GITOPS_WRITE_PAT }}
-         script: |
-           const owner = 'gini-bidone';
-           const repo = 'DevSecOps-gio-K8s';
-           const headBranch = process.env.BRANCH_NAME;  // 👈 uses env from top-level
-           const prs = await github.rest.pulls.list({
-             owner,
-             repo,
-             head: `${owner}:${headBranch}`,
-             state: 'open'
-           });
-           if (prs.data.length === 0) {
-             console.log(`❌ No open PRs found for ${headBranch}`);
-              process.exit(1);
-            }
-           const pr = prs.data[0];
-           console.log(`✅ Found PR #${pr.number}. Attempting auto-merge...`);
-           await github.rest.pulls.merge({
-             owner,
-             repo,
-             pull_number: pr.number,
-             merge_method: 'squash'
-           });
+          token: ${{ secrets.GITOPS_WRITE_PAT  }}
+          pull-request-number: ${{ steps.create-pr.outputs.pull-request-number }}
+          merge-method: squash
+          
+      # --- Enable auto-merge for the created PR ---
+      # - name: Enable auto-merge
+      #   uses: actions/github-script@v7
+      #   with:
+      #    github-token: ${{ secrets.GITOPS_WRITE_PAT }}
+      #    script: |
+      #      const owner = 'gini-bidone';
+      #      const repo = 'DevSecOps-gio-K8s';
+      #      const headBranch = process.env.BRANCH_NAME;  // 👈 uses env from top-level
+      #      const prs = await github.rest.pulls.list({
+      #        owner,
+      #        repo,
+      #        head: `${owner}:${headBranch}`,
+      #        state: 'open'
+      #      });
+      #      if (prs.data.length === 0) {
+      #        console.log(`❌ No open PRs found for ${headBranch}`);
+      #         process.exit(1);
+      #       }
+      #      const pr = prs.data[0];
+      #      console.log(`✅ Found PR #${pr.number}. Attempting auto-merge...`);
+      #      await github.rest.pulls.merge({
+      #        owner,
+      #        repo,
+      #        pull_number: pr.number,
+      #        merge_method: 'squash'
+      #      });
 
       # --- Commit and push changes back to GitOps repo ---
       # - name: Commit and Push updated image tag
