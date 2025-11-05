@@ -89,20 +89,33 @@ jobs:
           echo "Modified deployment.yaml content:"
           cat base/deployment.yaml
 
+      # --- Create Pull Request in GitOps repo ---
+      - name: Create Pull Request for GitOps repo
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GITOPS_WRITE_PAT }}
+          path: gitops
+          commit-message: "Update image tag to ${IMAGE_TAG}"
+          title: "Update image to ${IMAGE_NAME}:${IMAGE_TAG}"
+          body: "Automated image update after build for commit `${{ github.sha }}`"
+          branch: ${{ env.BRANCH_NAME }}
+          base: main
+          delete-branch: true
+
       # --- Commit and push changes back to GitOps repo ---
-      - name: Commit and Push updated image tag
-        run: |
-          cd base
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          if [[ -n $(git status --porcelain) ]]; then
-            git add base/deployment.yaml
-            git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
-            git push origin main  # Directly push to the main branch
-          else
-            echo "No changes detected in deployment.yaml. Skipping commit."
-            exit 0 
-          fi
+      # - name: Commit and Push updated image tag
+      #   run: |
+      #     cd base
+      #     git config user.name "github-actions"
+      #     git config user.email "github-actions@github.com"
+      #     if [[ -n $(git status --porcelain) ]]; then
+      #       git add base/deployment.yaml
+      #       git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
+      #       git push origin main  # Directly push to the main branch
+      #     else
+      #       echo "No changes detected in deployment.yaml. Skipping commit."
+      #       exit 0 
+      #     fi
          # git checkout -b ${{ env.BRANCH_NAME }}
           # git add base/deployment.yaml
           # git commit -m "Update image tag to ${{ env.IMAGE_TAG }}"
