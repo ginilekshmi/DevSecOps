@@ -94,7 +94,7 @@ jobs:
         uses: peter-evans/create-pull-request@v5
         with:
           token: ${{ secrets.GITOPS_WRITE_PAT }}
-          path: gitops
+          path: base
           commit-message: "Update image tag to ${IMAGE_TAG}"
           title: "Update image to ${IMAGE_NAME}:${IMAGE_TAG}"
           body: "Automated image update after build for commit `${{ github.sha }}`"
