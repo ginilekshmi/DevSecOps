@@ -110,7 +110,7 @@ jobs:
          echo "PR URL: ${{ steps.create-pr.outputs.pull-request-url }}"
          echo "PR Operation: ${{ steps.create-pr.outputs.pull-request-operation }}"
 
-    # --- Enable Auto-Merge for the created PR ---
+    # --- Enable Auto-Merge for the created PR ----
       - name: Auto Merge Pull Request
         uses: peter-evans/enable-pull-request-automerge@v3
         with:
